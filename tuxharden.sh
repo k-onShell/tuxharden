@@ -23,7 +23,7 @@ report() { RESULTS+=("$1|$2|$3|${4:-}"); }
 # Prints sshd_config directives, expanding Include and stopping at the first
 # Match block, because settings inside one only apply to some connections.
 sshd_lines() {
-  local file=$1 depth=${2:-0} line key value pattern included
+  local file=$1 depth=${2:-0} line key value pattern included patterns
   [[ -r $file && $depth -lt 8 ]] || return 0
   while IFS= read -r line || [[ -n $line ]]; do
     line=${line%%#*}
@@ -33,7 +33,9 @@ sshd_lines() {
       '') ;;
       match) return 0 ;;
       include)
-        for pattern in $value; do
+        # read splits without globbing. An unquoted $value would match host files.
+        read -ra patterns <<<"$value"
+        for pattern in "${patterns[@]}"; do
           [[ $pattern == /* ]] || pattern="/etc/ssh/$pattern"
           for included in "$ROOT"$pattern; do
             sshd_lines "$included" $((depth + 1))

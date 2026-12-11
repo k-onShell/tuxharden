@@ -35,6 +35,14 @@ expect 'included PasswordAuthentication wins' "$(status_of SSH-02)" PASS
 expect 'Match block is not global' "$(status_of SSH-03)" PASS
 expect 'key=value syntax is understood' "$(status_of SSH-04)" WARN
 
+# Include patterns must match files in the image, never files on the host.
+mkdir -p "$work/conf" "$ROOT$work/conf"
+echo 'PermitRootLogin no' >"$work/conf/host.conf"
+echo 'PermitRootLogin yes' >"$ROOT$work/conf/image.conf"
+echo "Include $work/conf/*.conf" >"$ROOT/etc/ssh/sshd_config"
+RESULTS=(); check_ssh
+expect 'Include reads the image, not the host' "$(status_of SSH-01)" FAIL
+
 printf 'root:x:0:0::/root:/bin/sh\ntoor:x:0:0::/root:/bin/sh\n' >"$ROOT/etc/passwd"
 printf 'root:!:1::::::\nguest::1::::::\n' >"$ROOT/etc/shadow"
 RESULTS=(); check_accounts
